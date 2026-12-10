@@ -9,13 +9,15 @@ module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   try {
-    const publicKey = process.env.VAPID_PUBLIC_KEY || "";
-    const privateKey = process.env.VAPID_PRIVATE_KEY || "";
-    const subject = process.env.VAPID_SUBJECT || "mailto:admin@fueltoken.app";
-
-    if (!publicKey || !privateKey) {
-      return res.status(500).json({ error: "Vercel میں VAPID Keys سیٹ نہیں ہیں۔" });
-    }
+    const publicKey =
+      process.env.VAPID_PUBLIC_KEY ||
+      "BELyWEsR-cIw4PquBxuWwdvhVTwgN-dfWMWILSOi4fah8Xeqxc91Fon2HDB_CCia9ZCYbqzGE3i3ym-Y7dU6wdA";
+    const privateKey =
+      process.env.VAPID_PRIVATE_KEY ||
+      "8nvjyWadppFaQAaLUp32RyUBrPwqCXU525TtWD5jl-w";
+    const subject =
+      process.env.VAPID_SUBJECT ||
+      "mailto:malikayesha4191@gmail.com";
 
     webpush.setVapidDetails(subject, publicKey, privateKey);
 
@@ -26,7 +28,7 @@ module.exports = async (req, res) => {
       return res.status(400).json({ error: "Valid push subscription required." });
     }
 
-    // بند براؤزر ٹیسٹنگ کے لیے محفوظ ڈیلے (زیادہ سے زیادہ 8 سیکنڈ تاکہ Vercel ٹائم آؤٹ نہ ہو)
+    // Closed-browser testing delay (max 8 seconds)
     const safeDelay = Math.min(Math.max(Number(delaySeconds) || 0, 0), 8);
     if (safeDelay > 0) {
       await new Promise((resolve) => setTimeout(resolve, safeDelay * 1000));
