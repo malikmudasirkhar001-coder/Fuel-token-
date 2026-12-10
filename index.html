@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fuel Token Manager</title><link rel="manifest" href="/manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#081426;color:#eaf2ff;font:15px/1.5 Sora,system-ui,sans-serif;padding:20px 14px}
+main{max-width:980px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:24px;font-weight:800}h2{font-size:17px;margin:26px 0 10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.stats div,form,article{background:#11233f;border:1px solid #23406a;border-radius:16px;padding:16px}
+.stats b{display:block;font-size:32px;color:#2fd187}
+form{display:grid;gap:12px;margin-top:16px}
+input:not([type=checkbox]),textarea{width:100%;padding:12px;margin-top:4px;border-radius:10px;border:1px solid #2b4a78;background:#081426;color:inherit;font:inherit;color-scheme:dark}
+button{background:#2fd187;color:#06231a;border:0;border-radius:10px;padding:11px 16px;font-family:inherit;font-weight:600;cursor:pointer}
+button.s{background:#1b355c;color:#eaf2ff}button:disabled{opacity:.5}
+#list,#history{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+article strong{display:inline-block;background:#ffd447;color:#111;border:2px solid #111;border-radius:6px;padding:2px 12px;font-size:19px;letter-spacing:1px}
+article p{margin:8px 0;color:#a9bddb;overflow-wrap:anywhere}
+article.due{border-color:#ffbd4a;box-shadow:0 0 0 2px #ffbd4a}
+</style></head><body><main>
+<header><div><h1>⛽ Fuel Token Manager</h1><span id="clock"></span></div>
+<div><button id="alerts">🔔 Enable alerts</button> <button class="s" id="test">Test alert</button></div></header>
+<div class="stats"><div>Active<b id="a">0</b></div><div>Due now<b id="d">0</b></div><div>Collected<b id="c">0</b></div></div>
+<form id="f">
+<label>Vehicle number<input name="car" placeholder="LEA-1234" required></label>
+<label>Details (provider name, phone, notes)<textarea name="details" rows="2"></textarea></label>
+<label>Fuel taken on (Pakistan time)<input name="received" type="datetime-local" required></label>
+<label><input name="test" type="checkbox"> Test mode: alert after 1 minute</label>
+<button>Save token</button>
+</form>
+<h2>Active reminders</h2><div id="list">Loading…</div>
+<h2>History</h2><div id="history"></div>
+<p><br><button class="s" id="backup">Download backup</button></p>
+</main>
+<script>
+const $ = s => document.querySelector(s), TZ = 'Asia/Karachi';
+let pin = localStorage.getItem('pin') || '', data = { tokens: [] };
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const fmt = ms => new Date(ms).toLocaleString('en-GB', { timeZone: TZ, weekday:'short', day:'numeric', month:'short', year:'numeric', hour:'numeric', minute:'2-digit', hour12:true });
+const nowInput = () => new Date(Date.now() + 5*36e5).toISOString().slice(0,16);
+
+async function api(body) {
+  if (!pin) pin = prompt('App password') || '';
+  const r = await fetch('/api/app', { method: 'POST', headers: { 'Content-Type':'application/json', 'x-pin': encodeURIComponent(pin) }, body: JSON.stringify(body || {}) });
+  const j = await r.json();
+  if (r.status === 401) { pin = ''; localStorage.removeItem('pin'); }
+  if (!r.ok) throw new Error(j.error);
+  localStorage.setItem('pin', pin); data = j; draw();
+}
+const run = p => p.catch(e => alert(e.message));
+function draw() {
+  const active = data.tokens.filter(t => !t.done).sort((a,b) => a.due - b.due), done = data.tokens.filter(t => t.done).sort((a,b) => b.received - a.received);
+  $('#a').textContent = active.length; $('#c').textContent = done.length;
+  $('#d').textContent = active.filter(t => t.due <= Date.now()).length;
+  const card = t => { const m = Math.ceil((t.due - Date.now())/6e4);
+    return `<article class="${!t.done && m <= 0 ? 'due' : ''}"><strong>${esc(t.car)}</strong><p>${esc(t.details)}</p><p>Taken: ${fmt(t.received)}<br>Reminder: ${fmt(t.due)}${t.test ? ' (test)' : ''}</p>
+    ${t.done ? '' : `<p>${m <= 0 ? 'Collect your new token now' : `${m/1440|0}d ${m%1440/60|0}h ${m%60}m left`}</p><button data-a="renew" data-id="${t.id}">New token received</button> `}<button class="s" data-a="delete" data-id="${t.id}">Delete</button></article>`; };
+  $('#list').innerHTML = active.map(card).join('') || 'No reminders yet. Save your first token.';
+  $('#history').innerHTML = done.map(card).join('') || 'Collected tokens will appear here.';
+}
+document.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return;
+  if (b.dataset.a === 'delete' && !confirm('Delete this record?')) return;
+  b.disabled = true; run(api({ action: b.dataset.a, id: b.dataset.id })).finally(() => b.disabled = false); };
+$('#f').onsubmit = e => { e.preventDefault(); const f = e.target, v = Object.fromEntries(new FormData(f)), b = f.querySelector('button');
+  b.disabled = true;
+  run(api({ action:'add', ...v, test: !!v.test, received: Date.parse(v.received + ':00+05:00') }).then(() => { f.reset(); f.received.value = nowInput(); })).finally(() => b.disabled = false); };
+$('#alerts').onclick = () => run((async () => {
+  if (!('PushManager' in window)) throw new Error('Open in Chrome. On iPhone, first use Share > Add to Home Screen.');
+  if (await Notification.requestPermission() !== 'granted') throw new Error('Notifications are blocked. Allow them in browser settings.');
+  if (!data.key) await api();
+  await navigator.serviceWorker.register('/sw.js');
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: data.key });
+  await api({ action:'subscribe', sub }); alert('Alerts enabled on this device');
+})());
+$('#test').onclick = () => run(api({ action:'test' }));
+$('#backup').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data.tokens, null, 2)])); a.download = 'fuel-backup.json'; a.click(); };
+$("#f").received.value = nowInput();
+setInterval(() => $('#clock').textContent = fmt(Date.now()), 1000);
+setInterval(() => pin && api().catch(() => {}), 30000);
+run(api());
+</script></body></html>
