@@ -1,213 +1,2195 @@
 <!DOCTYPE html>
-<html lang="ur">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Smart Fuel Token Manager</title>
-  <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#0B132B" />
+  <script src="https://unpkg.com/lucide@latest"></script>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #0B132B; color: #F8FAFC; padding: 16px; }
-    .container { max-width: 720px; margin: 0 auto; }
-    .card { background: #131F3D; border: 1px solid #1E293B; border-radius: 16px; padding: 18px; margin-bottom: 16px; }
-    h1 { margin: 0 0 6px; font-size: 22px; color: #10B981; }
-    label { display: block; font-size: 13px; color: #94A3B8; margin: 10px 0 4px; }
-    input, textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #334155; background: #0B132B; color: #fff; font-size: 14px; }
-    button { background: #10B981; color: #fff; border: none; padding: 12px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; width: 100%; margin-top: 12px; }
-    button.secondary { background: #1E293B; border: 1px solid #10B981; color: #10B981; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .item { background: #0B132B; border: 1px solid #1E293B; border-radius: 12px; padding: 12px; margin-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .badge { font-size: 12px; color: #10B981; font-weight: 700; }
-    .status { font-size: 13px; color: #FBBF24; margin-top: 8px; }
+    :root {
+      --bg-main: #0b132b;
+      --bg-sidebar: #0f1a36;
+      --bg-card: #131f3d;
+      --bg-input: #0b132b;
+      --border: #1e2d50;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --info: #3b82f6;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    [data-theme="light"] {
+      --bg-main: #f1f5f9;
+      --bg-sidebar: #ffffff;
+      --bg-card: #ffffff;
+      --bg-input: #f8fafc;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --accent-soft: rgba(5, 150, 105, 0.12);
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      transition: background 0.25s, color 0.25s;
+    }
+
+    /* Layout */
+    .app-layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 255px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 40;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 10px 22px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+    }
+
+    .nav-btn:hover {
+      background: var(--accent-soft);
+      color: var(--text-main);
+    }
+
+    .nav-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 6px 14px rgba(16, 185, 129, 0.25);
+    }
+
+    .main-area {
+      flex: 1;
+      margin-left: 255px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .clock-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 12px;
+    }
+
+    .clock-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 800;
+      font-size: 14.5px;
+      color: var(--accent);
+    }
+
+    .clock-date {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .content {
+      padding: 24px;
+      max-width: 1220px;
+      width: 100%;
+      margin: 0 auto;
+      padding-bottom: 90px;
+    }
+
+    .section {
+      display: none;
+      animation: fadeSlide 0.22s ease;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards & Grid */
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .page-title {
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .page-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+
+    .stat-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .stat-val {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    /* Forms & Buttons */
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: none;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .btn-danger:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    /* Tables & Badges */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.4px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .badge-pending { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
+    .badge-today { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .badge-completed { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .badge-overdue { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* Parser Highlight Box */
+    .parser-box {
+      border: 1px dashed var(--accent);
+      background: var(--accent-soft);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .preview-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      margin: 14px 0;
+    }
+
+    /* Alert Box */
+    .alert-warn {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fbbf24;
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    [data-theme="light"] .alert-warn {
+      color: #b45309;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      background: var(--bg-card);
+      border-left: 4px solid var(--accent);
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      min-width: 250px;
+      max-width: 360px;
+    }
+
+    .toast.error { border-left-color: var(--danger); }
+
+    /* Mobile Bottom Nav */
+    .mobile-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg-sidebar);
+      border-top: 1px solid var(--border);
+      z-index: 50;
+      padding: 6px 4px;
+      justify-content: space-around;
+    }
+
+    .mobile-nav button {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .mobile-nav button.active {
+      color: var(--accent);
+    }
+
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .main-area { margin-left: 0; }
+      .mobile-nav { display: flex; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .content { padding: 14px; padding-bottom: 84px; }
+      .topbar { padding: 10px 14px; }
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="card">
-      <h1>Smart Fuel Token Manager</h1>
-      <div id="pktClock" style="font-family: monospace; font-size: 15px; color: #CBD5E1;">Loading PKT...</div>
-      <button class="secondary" onclick="enableNotifications()">Enable Push Notifications</button>
-      <div id="pushStatus" class="status"></div>
-    </div>
+  <div class="app-layout">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon"><i data-lucide="fuel"></i></div>
+        <div>
+          <div class="brand-title" id="sidebarAppName">SMART FUEL</div>
+          <div class="brand-sub">TOKEN MANAGER</div>
+        </div>
+      </div>
 
-    <div class="card">
-      <h2 style="margin-top:0; font-size:17px;">Add New Fuel Token (+7 Days Auto)</h2>
-      <form id="tokenForm">
-        <div class="row">
+      <nav class="nav-list" id="desktopNav">
+        <button class="nav-btn active" data-section="dashboard"><i data-lucide="layout-dashboard" width="18"></i> Dashboard</button>
+        <button class="nav-btn" data-section="add-token"><i data-lucide="plus-circle" width="18"></i> Add New Token</button>
+        <button class="nav-btn" data-section="vehicles"><i data-lucide="car" width="18"></i> All Vehicles</button>
+        <button class="nav-btn" data-section="providers"><i data-lucide="users" width="18"></i> Token Providers</button>
+        <button class="nav-btn" data-section="reminders"><i data-lucide="bell-ring" width="18"></i> Reminders</button>
+        <button class="nav-btn" data-section="history"><i data-lucide="history" width="18"></i> Token History</button>
+        <button class="nav-btn" data-section="notifications"><i data-lucide="megaphone" width="18"></i> Notifications</button>
+        <button class="nav-btn" data-section="settings"><i data-lucide="settings" width="18"></i> Settings</button>
+      </nav>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="clock-box">
+          <i data-lucide="clock" width="18" style="color:var(--accent)"></i>
           <div>
-            <label>Vehicle Number *</label>
-            <input id="vehicle" required placeholder="LEA-1234" />
-          </div>
-          <div>
-            <label>Token Provider *</label>
-            <input id="provider" required placeholder="Ahmed" />
+            <div class="clock-time" id="liveClockTime">--:--:-- PKT</div>
+            <div class="clock-date" id="liveClockDate">Asia/Karachi</div>
           </div>
         </div>
-        <div class="row">
-          <div>
-            <label>Received Date (PKT) *</label>
-            <input id="date" type="date" required />
-          </div>
-          <div>
-            <label>Received Time (PKT) *</label>
-            <input id="time" type="time" required />
-          </div>
-        </div>
-        <label>Notes (Optional)</label>
-        <input id="notes" placeholder="Pump or quota details" />
-        <button type="submit">SAVE TOKEN & SCHEDULE (+7 DAYS)</button>
-      </form>
-    </div>
 
-    <div class="card">
-      <h2 style="margin-top:0; font-size:17px;">Saved Reminders (<span id="count">0</span>)</h2>
-      <div id="list"></div>
+        <div class="topbar-actions">
+          <button class="btn btn-outline btn-sm" onclick="toggleTheme()" title="Toggle Theme">
+            <i data-lucide="sun-moon" width="16"></i> Theme
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="navigateTo('add-token')">
+            <i data-lucide="plus" width="16"></i> Add Token
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- 1. DASHBOARD -->
+        <section id="sec-dashboard" class="section active">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Dashboard Overview</h1>
+              <p class="page-sub">Pakistan Standard Time (Asia/Karachi) • Automatic +7 Days Scheduler</p>
+            </div>
+          </div>
+
+          <div class="stats-grid" id="dashboardStats"></div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h3 style="font-size:15px;">Today's Fuel Reminders</h3>
+                <button class="btn btn-outline btn-sm" onclick="navigateTo('reminders')">View All</button>
+              </div>
+              <div id="dashTodayList"></div>
+            </div>
+
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h3 style="font-size:15px;">Upcoming Reminders</h3>
+                <button class="btn btn-outline btn-sm" onclick="navigateTo('history')">History</button>
+              </div>
+              <div id="dashUpcomingList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. ADD NEW TOKEN + REAL SMS PARSER -->
+        <section id="sec-add-token" class="section">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Add New Fuel Token</h1>
+              <p class="page-sub">Paste your Urdu/English SMS token message OR enter details manually</p>
+            </div>
+          </div>
+
+          <!-- Real Fuel Token Parser -->
+          <div class="parser-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+              <strong style="font-size:14px;color:var(--accent);display:flex;align-items:center;gap:6px;">
+                <i data-lucide="sparkles" width="16"></i> Smart Urdu & English Fuel Token SMS Parser
+              </strong>
+              <button type="button" class="btn btn-outline btn-sm" onclick="fillSampleSms()">Load Sample Urdu SMS</button>
+            </div>
+            <textarea id="rawSmsInput" rows="3" dir="auto" placeholder="مثال: آپ ٹوکن نمبر 9652305336 سے سواری نمبر BRN-17-2552 کے لیے 500 روپے کا فیول ریلیف حاصل کر سکتے ہیں۔ یہ ٹوکن 15:12 15-Dec تک قابلِ استعمال ہے۔"></textarea>
+            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="parseTokenMessage()">
+                <i data-lucide="wand-2" width="15"></i> Parse Message & Auto-Fill
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('rawSmsInput').value=''">Clear</button>
+            </div>
+            <div id="parserFeedback" style="font-size:12px;margin-top:8px;"></div>
+          </div>
+
+          <!-- Main Token Form -->
+          <div class="card">
+            <form id="tokenForm">
+              <div class="grid-2">
+                <div>
+                  <label>Vehicle Number *</label>
+                  <input id="tfVehicle" list="vehicleDatalist" required placeholder="e.g. BRN-17-2552 or LEA-1234" />
+                  <datalist id="vehicleDatalist"></datalist>
+                </div>
+                <div>
+                  <label>Token Provider *</label>
+                  <select id="tfProviderSelect" onchange="onProviderSelectChange()"></select>
+                </div>
+                <div>
+                  <label>Provider Name (or New) *</label>
+                  <input id="tfProviderName" required placeholder="e.g. Ahmed" />
+                </div>
+                <div>
+                  <label>Provider Phone (Optional)</label>
+                  <input id="tfProviderPhone" placeholder="e.g. 0300-1234567" />
+                </div>
+                <div>
+                  <label>Token Number (Optional)</label>
+                  <input id="tfTokenNumber" placeholder="e.g. 9652305336" />
+                </div>
+                <div>
+                  <label>Fuel Amount PKR (Optional)</label>
+                  <input id="tfAmount" type="number" min="0" placeholder="e.g. 500" />
+                </div>
+                <div>
+                  <label>Token Issuance / Received Date (PKT) *</label>
+                  <input id="tfReceivedDate" type="date" required oninput="updateSchedulePreview()" />
+                </div>
+                <div>
+                  <label>Token Issuance / Received Time (PKT) *</label>
+                  <input id="tfReceivedTime" type="time" required oninput="updateSchedulePreview()" />
+                </div>
+                <div>
+                  <label>Token Expiry Date (Optional / From SMS)</label>
+                  <input id="tfExpiryDate" type="date" oninput="updateSchedulePreview()" />
+                </div>
+                <div>
+                  <label>Token Expiry Time (Optional / From SMS)</label>
+                  <input id="tfExpiryTime" type="time" oninput="updateSchedulePreview()" />
+                </div>
+              </div>
+
+              <div class="grid-2" style="margin-top:14px;">
+                <div>
+                  <label>Reminder Scheduling Rule *</label>
+                  <select id="tfRule" onchange="updateSchedulePreview()">
+                    <option value="received">Received/Issuance Date + Interval (Default 7 Days)</option>
+                    <option value="expiry">Token Expiry Date + Interval (7 Days)</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Notes (Optional)</label>
+                  <input id="tfNotes" placeholder="Pump location, quota notes..." />
+                </div>
+              </div>
+
+              <div class="preview-banner" id="schedulePreview">
+                <div>
+                  <div style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;">Calculated Next Reminder (Asia/Karachi)</div>
+                  <div style="font-size:16px;font-weight:800;margin-top:2px;" id="previewText">—</div>
+                </div>
+                <span class="badge badge-completed">+<span id="previewDays">7</span> Days Exact PKT</span>
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="width:100%;padding:13px;">
+                <i data-lucide="save" width="17"></i> REVIEW & SAVE TOKEN
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- 3. ALL VEHICLES -->
+        <section id="sec-vehicles" class="section">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Vehicle Management</h1>
+              <p class="page-sub">Manage vehicles, assigned providers, and token status</p>
+            </div>
+            <input id="vehicleSearch" placeholder="Search vehicle..." oninput="renderVehicles()" style="max-width:240px;" />
+          </div>
+
+          <div class="card">
+            <form id="vehicleForm" class="grid-3">
+              <input id="vfNumber" required placeholder="Vehicle No (LEA-1234)" />
+              <input id="vfName" placeholder="Vehicle Name (Optional)" />
+              <div style="display:flex;gap:8px;">
+                <select id="vfProvider"></select>
+                <button type="submit" class="btn btn-primary" id="vfSubmitBtn">Add</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vehicle No</th>
+                  <th>Name</th>
+                  <th>Assigned Provider</th>
+                  <th>Last Token</th>
+                  <th>Next Due</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="vehiclesTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. TOKEN PROVIDERS -->
+        <section id="sec-providers" class="section">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Token Providers</h1>
+              <p class="page-sub">Manage your 4–5 fuel token sources and associated vehicles</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <form id="providerForm" class="grid-3">
+              <input id="pfName" required placeholder="Provider Name (e.g. Ahmed)" />
+              <input id="pfPhone" placeholder="Phone Number (Optional)" />
+              <button type="submit" class="btn btn-primary" id="pfSubmitBtn">Add Provider</button>
+            </form>
+          </div>
+
+          <div class="grid-3" id="providersGrid"></div>
+        </section>
+
+        <!-- 5. REMINDERS -->
+        <section id="sec-reminders" class="section">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Reminders</h1>
+              <p class="page-sub">Track today's, upcoming, completed, and overdue fuel tokens</p>
+            </div>
+          </div>
+
+          <div class="tabs" id="reminderTabs">
+            <button class="tab-btn active" data-tab="today">Today</button>
+            <button class="tab-btn" data-tab="tomorrow">Tomorrow</button>
+            <button class="tab-btn" data-tab="upcoming">Upcoming</button>
+            <button class="tab-btn" data-tab="completed">Completed</button>
+            <button class="tab-btn" data-tab="overdue">Overdue</button>
+          </div>
+
+          <div id="remindersList"></div>
+        </section>
+
+        <!-- 6. TOKEN HISTORY -->
+        <section id="sec-history" class="section">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Token History</h1>
+              <p class="page-sub">Complete archive with original SMS messages & CSV export</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="exportHistoryCSV()">
+              <i data-lucide="download" width="15"></i> Export CSV
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="grid-3">
+              <input id="histSearch" placeholder="Search vehicle, token #, notes..." oninput="renderHistory()" />
+              <select id="histProvider" onchange="renderHistory()"></select>
+              <select id="histVehicle" onchange="renderHistory()"></select>
+              <input id="histDate" type="date" onchange="renderHistory()" />
+              <input id="histMonth" type="month" onchange="renderHistory()" />
+              <button class="btn btn-outline" onclick="resetHistoryFilters()">Reset Filters</button>
+            </div>
+          </div>
+
+          <div class="card table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vehicle</th>
+                  <th>Provider</th>
+                  <th>Token # / PKR</th>
+                  <th>Received (PKT)</th>
+                  <th>Expiry (PKT)</th>
+                  <th>Next Reminder</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 7. NOTIFICATIONS -->
+        <section id="sec-notifications" class="section">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Notifications Center</h1>
+              <p class="page-sub">Browser Notification API & Alert History</p>
+            </div>
+          </div>
+
+          <div class="alert-warn">
+            <strong>Important Technical Limitation (Standalone HTML):</strong> Because this application runs as a single standalone <code>index.html</code> file using <code>localStorage</code>, browser notifications will fire reliably <strong>while this tab/browser is open</strong>. True background push notifications when the browser is completely closed require a deployed HTTPS website, a registered Service Worker, Push API subscriptions, and a server-side scheduler (such as Supabase + Edge Functions).
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+              <div>
+                <h3 style="font-size:15px;">Browser Notification Status: <span id="notifPermBadge" style="color:var(--accent)">Checking...</span></h3>
+                <p style="font-size:12.5px;color:var(--text-muted);margin-top:4px;">Enable permission to receive desktop alerts & sound when reminders are due.</p>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" onclick="requestNotificationPermission()">Request Permission</button>
+                <button class="btn btn-outline btn-sm" onclick="sendTestNotification()">Send Test Notification</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <h3 style="font-size:15px;">Notification History</h3>
+              <button class="btn btn-outline btn-sm" onclick="clearNotifHistory()">Clear Log</button>
+            </div>
+            <div id="notifHistoryList"></div>
+          </div>
+        </section>
+
+        <!-- 8. SETTINGS -->
+        <section id="sec-settings" class="section">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Application Settings</h1>
+              <p class="page-sub">Customize preferences, backup data, or restore from JSON</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="grid-2">
+              <div>
+                <label>Application Name</label>
+                <input id="setAppName" />
+              </div>
+              <div>
+                <label>Theme</label>
+                <select id="setTheme">
+                  <option value="dark">Dark Navy (Default)</option>
+                  <option value="light">Light Mode</option>
+                </select>
+              </div>
+              <div>
+                <label>Time Format</label>
+                <select id="setTimeFormat">
+                  <option value="12">12-Hour (02:30 PM)</option>
+                  <option value="24">24-Hour (14:30)</option>
+                </select>
+              </div>
+              <div>
+                <label>Default Reminder Interval (Days)</label>
+                <input id="setInterval" type="number" min="1" max="90" />
+              </div>
+              <div>
+                <label>Notification Sound</label>
+                <select id="setSound">
+                  <option value="true">Enabled</option>
+                  <option value="false">Muted</option>
+                </select>
+              </div>
+              <div>
+                <label>Timezone (Locked)</label>
+                <input value="Asia/Karachi (Pakistan Standard Time)" disabled />
+              </div>
+            </div>
+            <button class="btn btn-primary" style="margin-top:16px;" onclick="saveSettings()">Save Settings</button>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:15px;margin-bottom:12px;">Data Backup & Management</h3>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button class="btn btn-outline" onclick="exportBackupJSON()"><i data-lucide="download" width="16"></i> Export Backup JSON</button>
+              <label class="btn btn-outline" style="margin:0;cursor:pointer;">
+                <i data-lucide="upload" width="16"></i> Import Backup JSON
+                <input type="file" accept=".json" style="display:none;" onchange="importBackupJSON(event)" />
+              </label>
+              <button class="btn btn-danger" onclick="clearAllData()"><i data-lucide="trash-2" width="16"></i> Clear All Data</button>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
   </div>
 
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" id="mobileNav">
+    <button class="active" data-section="dashboard"><i data-lucide="layout-dashboard" width="18"></i>Home</button>
+    <button data-section="add-token"><i data-lucide="plus-circle" width="18"></i>Add</button>
+    <button data-section="reminders"><i data-lucide="bell-ring" width="18"></i>Alerts</button>
+    <button data-section="vehicles"><i data-lucide="car" width="18"></i>Vehicles</button>
+    <button data-section="history"><i data-lucide="history" width="18"></i>History</button>
+    <button data-section="settings"><i data-lucide="settings" width="18"></i>More</button>
+  </nav>
+
+  <!-- Generic Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-title" id="modalTitle">Confirm</div>
+      <div id="modalBody"></div>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="toast-wrap" id="toastWrap"></div>
+
   <script>
-    // یہاں اپنی اصل VAPID Public Key پیسٹ کریں (خالی نہ چھوڑیں)
-    const VAPID_PUBLIC_KEY = "YOUR_VAPID_PUBLIC_KEY_HERE";
+    /* ============================================================
+       SMART FUEL TOKEN MANAGER - SINGLE-FILE VANILLA JS ENGINE
+       ============================================================ */
+    const STORAGE_KEY = "smart_fuel_token_manager_v2";
+    const PKT_TZ = "Asia/Karachi";
 
-    // Safe Base64 to Uint8Array (Never crashes on undefined.length)
-    function urlBase64ToUint8Array(base64String) {
-      if (!base64String || typeof base64String !== "string") {
-        throw new Error("VAPID_PUBLIC_KEY خالی یا غلط ہے۔");
-      }
-      const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-      const rawData = window.atob(base64);
-      const outputArray = new Uint8Array(rawData.length);
-      for (let i = 0; i < rawData.length; ++i) {
-        outputArray[i] = rawData.charCodeAt(i);
-      }
-      return outputArray;
-    }
+    const DEFAULT_STATE = {
+      settings: {
+        appName: "SMART FUEL",
+        theme: "dark",
+        timeFormat: "12",
+        intervalDays: 7,
+        soundEnabled: true,
+      },
+      providers: [],
+      vehicles: [],
+      tokens: [],
+      reminders: [],
+      notifications: [],
+    };
 
-    // Live PKT Clock
-    function updateClock() {
-      const now = new Date();
-      const str = new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Asia/Karachi",
-        dateStyle: "medium",
-        timeStyle: "medium",
-        hour12: true,
-      }).format(now);
-      document.getElementById("pktClock").textContent = str + " (PKT)";
-    }
-    updateClock();
-    setInterval(updateClock, 1000);
+    let state = loadState();
+    let activeReminderTab = "today";
+    let editingProviderId = null;
+    let editingVehicleId = null;
+    let pendingParsedSms = null;
 
-    // Safe LocalStorage loader (Never crashes on undefined.length)
-    function getTokens() {
+    function loadState() {
       try {
-        const parsed = JSON.parse(localStorage.getItem("fuel_tokens") || "[]");
-        return Array.isArray(parsed) ? parsed : [];
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+        };
       } catch {
-        return [];
+        return structuredClone(DEFAULT_STATE);
       }
     }
 
-    function add7Days(dateStr) {
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    /* ---------------- TIMEZONE (Asia/Karachi) HELPERS ---------------- */
+    function getNowPktParts() {
+      const now = new Date();
+      const fmt = new Intl.DateTimeFormat("en-CA", {
+        timeZone: PKT_TZ,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      });
+      const parts = Object.fromEntries(fmt.formatToParts(now).map((p) => [p.type, p.value]));
+      const hh = parts.hour === "24" ? "00" : parts.hour;
+      return {
+        date: `${parts.year}-${parts.month}-${parts.day}`,
+        time: `${hh}:${parts.minute}`,
+        year: Number(parts.year),
+        month: Number(parts.month),
+        day: Number(parts.day),
+      };
+    }
+
+    function addCalendarDays(dateStr, days) {
       const [y, m, d] = dateStr.split("-").map(Number);
       const dt = new Date(Date.UTC(y, m - 1, d));
-      dt.setUTCDate(dt.getUTCDate() + 7);
+      dt.setUTCDate(dt.getUTCDate() + Number(days));
       return dt.toISOString().slice(0, 10);
     }
 
-    function renderList() {
-      const tokens = getTokens();
-      document.getElementById("count").textContent = tokens.length;
-      const listEl = document.getElementById("list");
+    // Convert PKT date + time to exact UTC timestamp (PKT is fixed UTC+05:00)
+    function pktToUtcMs(dateStr, timeStr) {
+      if (!dateStr || !timeStr) return 0;
+      const t = timeStr.length === 5 ? `${timeStr}:00` : timeStr;
+      return new Date(`${dateStr}T${t}+05:00`).getTime();
+    }
 
-      if (!tokens.length) {
-        listEl.innerHTML = "<p style='color:#94A3B8;font-size:13px;'>ابھی کوئی ٹوکن محفوظ نہیں ہے۔</p>";
+    function formatTimeDisplay(timeStr) {
+      if (!timeStr) return "—";
+      const [hStr, mStr] = timeStr.split(":");
+      const h = Number(hStr);
+      if (state.settings.timeFormat === "24") {
+        return `${String(h).padStart(2, "0")}:${mStr}`;
+      }
+      const period = h >= 12 ? "PM" : "AM";
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      return `${String(h12).padStart(2, "0")}:${mStr} ${period}`;
+    }
+
+    function formatDateDisplay(dateStr) {
+      if (!dateStr) return "—";
+      const [y, m, d] = dateStr.split("-").map(Number);
+      return new Intl.DateTimeFormat("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(new Date(Date.UTC(y, m - 1, d)));
+    }
+
+    function getRemainingText(dateStr, timeStr) {
+      const diff = pktToUtcMs(dateStr, timeStr) - Date.now();
+      const abs = Math.abs(diff);
+      const days = Math.floor(abs / 86400000);
+      const hours = Math.floor((abs % 86400000) / 3600000);
+      const mins = Math.floor((abs % 3600000) / 60000);
+      const label = days > 0 ? `${days}d ${hours}h` : `${hours}h ${mins}m`;
+      return diff >= 0 ? `In ${label}` : `Overdue by ${label}`;
+    }
+
+    /* ---------------- LIVE CLOCK & DUE CHECKER ---------------- */
+    function updateLiveClock() {
+      const now = new Date();
+      document.getElementById("liveClockTime").textContent =
+        new Intl.DateTimeFormat("en-US", {
+          timeZone: PKT_TZ,
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: state.settings.timeFormat === "12",
+        }).format(now) + " PKT";
+
+      document.getElementById("liveClockDate").textContent = new Intl.DateTimeFormat("en-GB", {
+        timeZone: PKT_TZ,
+        weekday: "short",
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }).format(now);
+    }
+
+    function checkDueReminders() {
+      const nowMs = Date.now();
+      let changed = false;
+
+      state.reminders.forEach((r) => {
+        if (r.status === "pending" && !r.notified && pktToUtcMs(r.reminderDate, r.reminderTime) <= nowMs) {
+          r.notified = true;
+          changed = true;
+          const title = "FUEL TOKEN REMINDER";
+          const body = `Vehicle: ${r.vehicleNumber} | Provider: ${r.providerName}\nToday you need to collect the fuel token for vehicle ${r.vehicleNumber} from ${r.providerName}.`;
+          triggerBrowserNotification(title, body);
+        }
+      });
+
+      if (changed) {
+        saveState();
+        renderAll();
+      }
+    }
+
+    /* ---------------- SOUND & NOTIFICATIONS ---------------- */
+    function playBeep() {
+      if (!state.settings.soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.28);
+      } catch {}
+    }
+
+    function triggerBrowserNotification(title, body) {
+      playBeep();
+      state.notifications.unshift({
+        id: uid(),
+        title,
+        body,
+        time: new Date().toLocaleString("en-GB", { timeZone: PKT_TZ }),
+      });
+      state.notifications = state.notifications.slice(0, 50);
+      saveState();
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(title, { body });
+      }
+      showToast(`${title}: ${body.split("\n")[0]}`);
+      renderNotifications();
+    }
+
+    function requestNotificationPermission() {
+      if (!("Notification" in window)) {
+        return showToast("Browser does not support Notifications API", true);
+      }
+      Notification.requestPermission().then((perm) => {
+        renderNotifications();
+        showToast(perm === "granted" ? "Notifications enabled!" : `Permission: ${perm}`, perm !== "granted");
+      });
+    }
+
+    function sendTestNotification() {
+      triggerBrowserNotification(
+        "FUEL TOKEN REMINDER (TEST)",
+        "Vehicle: LEA-1234 | Provider: Ahmed — Today you need to collect your fuel token!"
+      );
+    }
+
+    function clearNotifHistory() {
+      state.notifications = [];
+      saveState();
+      renderNotifications();
+      showToast("Notification history cleared");
+    }
+
+    /* ---------------- REAL URDU & ENGLISH SMS PARSER ---------------- */
+    const MONTHS = {
+      jan: "01", january: "01", feb: "02", february: "02", mar: "03", march: "03",
+      apr: "04", april: "04", may: "05", jun: "06", june: "06", jul: "07", july: "07",
+      aug: "08", august: "08", sep: "09", sept: "09", september: "09",
+      oct: "10", october: "10", nov: "11", november: "11", dec: "12", december: "12",
+    };
+
+    function fillSampleSms() {
+      document.getElementById("rawSmsInput").value =
+        "آپ ٹوکن نمبر 9652305336 سے سواری نمبر BRN-17-2552 کے لیے 500 روپے کا فیول ریلیف حاصل کر سکتے ہیں۔ یہ ٹوکن 15:12 15-Dec تک قابلِ استعمال ہے۔";
+      parseTokenMessage();
+    }
+
+    function parseTokenMessage() {
+      const msg = document.getElementById("rawSmsInput").value.trim();
+      const fb = document.getElementById("parserFeedback");
+      if (!msg) {
+        fb.innerHTML = `<span style="color:var(--danger)">Please paste a token SMS message first.</span>`;
         return;
       }
 
-      listEl.innerHTML = tokens.map((t, i) => `
-        <div class="item">
-          <div>
-            <strong>${t.vehicle}</strong> — ${t.provider}<br/>
-            <span style="font-size:12px;color:#94A3B8;">Received: ${t.date} ${t.time}</span><br/>
-            <span class="badge">Next Due (+7d): ${t.nextDate} ${t.time} PKT</span>
-          </div>
-          <button style="width:auto;margin:0;padding:8px 12px;background:#EF4444;" onclick="deleteToken(${i})">Delete</button>
-        </div>
-      `).join("");
+      // Extract Token Number
+      const tokenMatch = msg.match(/(?:ٹوکن\s*نمبر|token\s*(?:no|number|#)?)\s*[:#-]?\s*(\d{5,16})/i);
+      // Extract Vehicle Number (e.g. BRN-17-2552, LEA-1234)
+      const vehicleMatch = msg.match(/(?:سواری\s*نمبر|گاڑی\s*نمبر|vehicle\s*(?:no|number)?)\s*[:#-]?\s*([A-Z]{2,4}[- ]?\d{1,4}(?:[- ]\d{1,5})?)/i);
+      // Extract Fuel Amount
+      const amountMatch = msg.match(/(\d{2,6})\s*(?:روپے|pkr|rs\.?)/i) || msg.match(/(?:pkr|rs\.?)\s*(\d{2,6})/i);
+      // Extract Time (24h or 12h)
+      const timeMatch = msg.match(/(\d{1,2}:\d{2})(?:\s*(AM|PM))?/i);
+      // Extract Date (15-Dec, 15-Dec-2026, 15 Dec 2026)
+      const dateMatch = msg.match(/(\d{1,2})[-\s](Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*(?:[-\s](\d{4}))?/i);
+
+      if (!tokenMatch && !vehicleMatch) {
+        fb.innerHTML = `<span style="color:var(--danger)">Could not detect token or vehicle number. Please check the message format.</span>`;
+        return;
+      }
+
+      const tokenNumber = tokenMatch ? tokenMatch[1] : "";
+      const vehicleNumber = vehicleMatch ? vehicleMatch[1].toUpperCase().replace(/\s+/g, "-") : "";
+      const amount = amountMatch ? amountMatch[1] : "";
+
+      let expiryTime = "";
+      if (timeMatch) {
+        let [h, m] = timeMatch[1].split(":").map(Number);
+        const meridiem = timeMatch[2] ? timeMatch[2].toUpperCase() : null;
+        if (meridiem === "PM" && h < 12) h += 12;
+        if (meridiem === "AM" && h === 12) h = 0;
+        expiryTime = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+      }
+
+      let expiryDate = "";
+      let inferredYearNote = "";
+      if (dateMatch) {
+        const day = String(Number(dateMatch[1])).padStart(2, "0");
+        const mon = MONTHS[dateMatch[2].toLowerCase()];
+        const nowPkt = getNowPktParts();
+        let year = dateMatch[3] ? Number(dateMatch[3]) : nowPkt.year;
+
+        if (!dateMatch[3]) {
+          // Infer next valid upcoming date in Asia/Karachi
+          const candidate = `${year}-${mon}-${day}`;
+          if (candidate < nowPkt.date) {
+            year += 1;
+          }
+          inferredYearNote = ` (Year ${year} inferred in Asia/Karachi — please confirm before saving)`;
+        }
+        expiryDate = `${year}-${mon}-${day}`;
+      }
+
+      if (vehicleNumber) document.getElementById("tfVehicle").value = vehicleNumber;
+      if (tokenNumber) document.getElementById("tfTokenNumber").value = tokenNumber;
+      if (amount) document.getElementById("tfAmount").value = amount;
+      if (expiryDate) {
+        document.getElementById("tfExpiryDate").value = expiryDate;
+        document.getElementById("tfRule").value = "expiry";
+      }
+      if (expiryTime) document.getElementById("tfExpiryTime").value = expiryTime;
+
+      pendingParsedSms = { rawMessage: msg, inferredYearNote };
+      updateSchedulePreview();
+
+      fb.innerHTML = `<span style="color:var(--accent)">Parsed! Token: <b>${tokenNumber || "—"}</b> | Vehicle: <b>${vehicleNumber || "—"}</b> | Amount: <b>${amount ? amount + " PKR" : "—"}</b> | Expiry: <b>${expiryDate || "—"} ${expiryTime ? formatTimeDisplay(expiryTime) : ""}</b>${inferredYearNote}</span>`;
+      showToast("SMS parsed & form auto-filled!");
     }
 
-    window.deleteToken = function(index) {
-      const tokens = getTokens();
-      tokens.splice(index, 1);
-      localStorage.setItem("fuel_tokens", JSON.stringify(tokens));
-      renderList();
-    };
+    /* ---------------- ADD TOKEN & CONFIRMATION MODAL ---------------- */
+    function updateSchedulePreview() {
+      const rule = document.getElementById("tfRule").value;
+      const recDate = document.getElementById("tfReceivedDate").value;
+      const recTime = document.getElementById("tfReceivedTime").value;
+      const expDate = document.getElementById("tfExpiryDate").value;
+      const expTime = document.getElementById("tfExpiryTime").value;
+      const days = state.settings.intervalDays || 7;
+
+      document.getElementById("previewDays").textContent = days;
+
+      const baseDate = rule === "expiry" && expDate ? expDate : recDate;
+      const baseTime = rule === "expiry" && expTime ? expTime : recTime;
+
+      if (!baseDate || !baseTime) {
+        document.getElementById("previewText").textContent = "Select date & time";
+        return;
+      }
+
+      const nextDate = addCalendarDays(baseDate, days);
+      document.getElementById("previewText").textContent = `${formatDateDisplay(nextDate)} at ${formatTimeDisplay(baseTime)} PKT`;
+    }
 
     document.getElementById("tokenForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const vehicle = document.getElementById("vehicle").value.trim().toUpperCase();
-      const provider = document.getElementById("provider").value.trim();
-      const date = document.getElementById("date").value;
-      const time = document.getElementById("time").value;
-      const notes = document.getElementById("notes").value.trim();
+      const vehicleNumber = document.getElementById("tfVehicle").value.trim().toUpperCase();
+      const providerName = document.getElementById("tfProviderName").value.trim();
+      const providerPhone = document.getElementById("tfProviderPhone").value.trim();
+      const tokenNumber = document.getElementById("tfTokenNumber").value.trim();
+      const amount = document.getElementById("tfAmount").value.trim();
+      const receivedDate = document.getElementById("tfReceivedDate").value;
+      const receivedTime = document.getElementById("tfReceivedTime").value;
+      const expiryDate = document.getElementById("tfExpiryDate").value;
+      const expiryTime = document.getElementById("tfExpiryTime").value;
+      const rule = document.getElementById("tfRule").value;
+      const notes = document.getElementById("tfNotes").value.trim();
 
-      const nextDate = add7Days(date);
-      const tokens = getTokens();
-      tokens.unshift({ vehicle, provider, date, time, nextDate, notes });
-      localStorage.setItem("fuel_tokens", JSON.stringify(tokens));
-      e.target.reset();
-      renderList();
-      alert("محفوظ ہو گیا! اگلا ریمائنڈر: " + nextDate + " بوقت " + time + " PKT");
+      const days = state.settings.intervalDays || 7;
+      const baseDate = rule === "expiry" && expiryDate ? expiryDate : receivedDate;
+      const baseTime = rule === "expiry" && expiryTime ? expiryTime : receivedTime;
+      const nextDate = addCalendarDays(baseDate, days);
+      const nextTime = baseTime;
+
+      // Show Confirmation Modal before saving
+      openModal(
+        "Confirm Token & Reminder Schedule",
+        `
+          <div style="font-size:13px;line-height:1.7;">
+            <div><strong>Vehicle:</strong> ${vehicleNumber}</div>
+            <div><strong>Provider:</strong> ${providerName} ${providerPhone ? `(${providerPhone})` : ""}</div>
+            ${tokenNumber ? `<div><strong>Token #:</strong> ${tokenNumber} ${amount ? `• ${amount} PKR` : ""}</div>` : ""}
+            <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
+            <div><strong>Issuance / Received:</strong> ${formatDateDisplay(receivedDate)} at ${formatTimeDisplay(receivedTime)} PKT</div>
+            ${expiryDate ? `<div><strong>Token Expiry:</strong> ${formatDateDisplay(expiryDate)} at ${formatTimeDisplay(expiryTime || receivedTime)} PKT</div>` : ""}
+            <div style="color:var(--accent);font-weight:700;margin-top:6px;">
+              Next Collection Reminder (+${days} days from ${rule === "expiry" && expiryDate ? "Expiry" : "Received"}):<br/>
+              ${formatDateDisplay(nextDate)} at ${formatTimeDisplay(nextTime)} PKT
+            </div>
+            ${pendingParsedSms?.inferredYearNote ? `<div style="color:var(--warning);font-size:12px;margin-top:6px;">${pendingParsedSms.inferredYearNote}</div>` : ""}
+          </div>
+        `,
+        [
+          { label: "Cancel", cls: "btn-outline", onClick: closeModal },
+          {
+            label: "Confirm & Save",
+            cls: "btn-primary",
+            onClick: () => {
+              commitTokenRecord({
+                vehicleNumber, providerName, providerPhone, tokenNumber, amount,
+                receivedDate, receivedTime, expiryDate, expiryTime,
+                nextDate, nextTime, notes,
+                rawMessage: document.getElementById("rawSmsInput").value.trim(),
+              });
+              closeModal();
+            },
+          },
+        ]
+      );
     });
 
-    async function enableNotifications() {
-      const statusEl = document.getElementById("pushStatus");
-      try {
-        if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-          statusEl.textContent = "یہ براؤزر Web Push سپورٹ نہیں کرتا۔";
-          return;
+    function commitTokenRecord(data) {
+      // Duplicate check
+      const dup = state.reminders.find(
+        (r) => r.vehicleNumber === data.vehicleNumber && r.reminderDate === data.nextDate && r.reminderTime === data.nextTime && r.status === "pending"
+      );
+      if (dup) {
+        return showToast("Duplicate active reminder already exists for this vehicle & time!", true);
+      }
+
+      // Upsert Provider
+      let prov = state.providers.find((p) => p.name.toLowerCase() === data.providerName.toLowerCase());
+      if (!prov) {
+        prov = { id: uid(), name: data.providerName, phone: data.providerPhone };
+        state.providers.push(prov);
+      } else if (data.providerPhone && !prov.phone) {
+        prov.phone = data.providerPhone;
+      }
+
+      // Upsert Vehicle
+      let veh = state.vehicles.find((v) => v.vehicleNumber === data.vehicleNumber);
+      if (!veh) {
+        veh = { id: uid(), vehicleNumber: data.vehicleNumber, vehicleName: "", providerId: prov.id };
+        state.vehicles.push(veh);
+      } else {
+        veh.providerId = prov.id;
+      }
+
+      const tokenId = uid();
+      state.tokens.unshift({
+        id: tokenId,
+        vehicleNumber: data.vehicleNumber,
+        providerName: prov.name,
+        tokenNumber: data.tokenNumber,
+        amount: data.amount,
+        receivedDate: data.receivedDate,
+        receivedTime: data.receivedTime,
+        expiryDate: data.expiryDate,
+        expiryTime: data.expiryTime,
+        nextDate: data.nextDate,
+        nextTime: data.nextTime,
+        notes: data.notes,
+        rawMessage: data.rawMessage,
+        status: "pending",
+        createdAt: new Date().toISOString(),
+      });
+
+      state.reminders.unshift({
+        id: uid(),
+        tokenId,
+        vehicleNumber: data.vehicleNumber,
+        providerName: prov.name,
+        receivedDate: data.receivedDate,
+        receivedTime: data.receivedTime,
+        reminderDate: data.nextDate,
+        reminderTime: data.nextTime,
+        status: "pending",
+        notified: false,
+      });
+
+      pendingParsedSms = null;
+      document.getElementById("tokenForm").reset();
+      document.getElementById("rawSmsInput").value = "";
+      document.getElementById("parserFeedback").innerHTML = "";
+      setDefaultFormDateTime();
+      saveState();
+      renderAll();
+      showToast(`Token saved! Next reminder: ${formatDateDisplay(data.nextDate)} at ${formatTimeDisplay(data.nextTime)}`);
+      navigateTo("reminders");
+    }
+
+    /* ---------------- PROVIDERS CRUD ---------------- */
+    document.getElementById("providerForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("pfName").value.trim();
+      const phone = document.getElementById("pfPhone").value.trim();
+      if (!name) return;
+
+      if (editingProviderId) {
+        const p = state.providers.find((x) => x.id === editingProviderId);
+        if (p) { p.name = name; p.phone = phone; }
+        editingProviderId = null;
+        document.getElementById("pfSubmitBtn").textContent = "Add Provider";
+        showToast("Provider updated");
+      } else {
+        if (state.providers.some((p) => p.name.toLowerCase() === name.toLowerCase())) {
+          return showToast("Provider already exists", true);
         }
-        if (!VAPID_PUBLIC_KEY || VAPID_PUBLIC_KEY === "YOUR_VAPID_PUBLIC_KEY_HERE") {
-          statusEl.textContent = "پہلے index.html میں اپنی VAPID_PUBLIC_KEY پیسٹ کریں۔";
-          return;
+        state.providers.push({ id: uid(), name, phone });
+        showToast("Provider added");
+      }
+      e.target.reset();
+      saveState();
+      renderAll();
+    });
+
+    function editProvider(id) {
+      const p = state.providers.find((x) => x.id === id);
+      if (!p) return;
+      editingProviderId = id;
+      document.getElementById("pfName").value = p.name;
+      document.getElementById("pfPhone").value = p.phone || "";
+      document.getElementById("pfSubmitBtn").textContent = "Update Provider";
+    }
+
+    function deleteProvider(id) {
+      openModal("Delete Provider", "Are you sure you want to delete this provider?", [
+        { label: "Cancel", cls: "btn-outline", onClick: closeModal },
+        {
+          label: "Delete",
+          cls: "btn-danger",
+          onClick: () => {
+            state.providers = state.providers.filter((p) => p.id !== id);
+            saveState();
+            renderAll();
+            closeModal();
+            showToast("Provider deleted");
+          },
+        },
+      ]);
+    }
+
+    /* ---------------- VEHICLES CRUD ---------------- */
+    document.getElementById("vehicleForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const vehicleNumber = document.getElementById("vfNumber").value.trim().toUpperCase();
+      const vehicleName = document.getElementById("vfName").value.trim();
+      const providerId = document.getElementById("vfProvider").value;
+
+      if (editingVehicleId) {
+        const v = state.vehicles.find((x) => x.id === editingVehicleId);
+        if (v) { v.vehicleNumber = vehicleNumber; v.vehicleName = vehicleName; v.providerId = providerId; }
+        editingVehicleId = null;
+        document.getElementById("vfSubmitBtn").textContent = "Add";
+        showToast("Vehicle updated");
+      } else {
+        if (state.vehicles.some((v) => v.vehicleNumber === vehicleNumber)) {
+          return showToast("Vehicle already exists", true);
         }
+        state.vehicles.push({ id: uid(), vehicleNumber, vehicleName, providerId });
+        showToast("Vehicle added");
+      }
+      e.target.reset();
+      saveState();
+      renderAll();
+    });
 
-        const perm = await Notification.requestPermission();
-        if (perm !== "granted") {
-          statusEl.textContent = "نوٹیفکیشن کی اجازت نہیں ملی۔";
-          return;
-        }
+    function editVehicle(id) {
+      const v = state.vehicles.find((x) => x.id === id);
+      if (!v) return;
+      editingVehicleId = id;
+      document.getElementById("vfNumber").value = v.vehicleNumber;
+      document.getElementById("vfName").value = v.vehicleName || "";
+      document.getElementById("vfProvider").value = v.providerId || "";
+      document.getElementById("vfSubmitBtn").textContent = "Update";
+    }
 
-        const reg = await navigator.serviceWorker.register("/sw.js");
-        await navigator.serviceWorker.ready;
+    function deleteVehicle(id) {
+      openModal("Delete Vehicle", "Remove this vehicle from the list?", [
+        { label: "Cancel", cls: "btn-outline", onClick: closeModal },
+        {
+          label: "Delete",
+          cls: "btn-danger",
+          onClick: () => {
+            state.vehicles = state.vehicles.filter((v) => v.id !== id);
+            saveState();
+            renderAll();
+            closeModal();
+            showToast("Vehicle deleted");
+          },
+        },
+      ]);
+    }
 
-        const sub = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
-        });
+    /* ---------------- REMINDERS ACTIONS ---------------- */
+    function openCompleteModal(id) {
+      const r = state.reminders.find((x) => x.id === id);
+      if (!r) return;
+      const nowPkt = getNowPktParts();
+      openModal(
+        `Complete Token — ${r.vehicleNumber}`,
+        `
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">
+            Mark this reminder completed. Optionally enter today's collected token date & time to schedule the next +${state.settings.intervalDays} days reminder.
+          </p>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:12px;">
+            <input type="checkbox" id="mcCreateNext" checked style="width:auto;" />
+            Create next +${state.settings.intervalDays} days reminder
+          </label>
+          <div class="grid-2">
+            <div><label>New Token Date</label><input type="date" id="mcDate" value="${nowPkt.date}" /></div>
+            <div><label>New Token Time</label><input type="time" id="mcTime" value="${nowPkt.time}" /></div>
+          </div>
+        `,
+        [
+          { label: "Cancel", cls: "btn-outline", onClick: closeModal },
+          {
+            label: "Mark Completed",
+            cls: "btn-primary",
+            onClick: () => {
+              r.status = "completed";
+              const tok = state.tokens.find((t) => t.id === r.tokenId);
+              if (tok) tok.status = "completed";
 
-        // Test call to /api/send
-        const res = await fetch("/api/send", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            subscription: sub.toJSON(),
-            title: "FUEL TOKEN REMINDER",
-            message: "نوٹیفکیشن سسٹم کامیابی سے ایکٹیو ہو گیا ہے!",
-          }),
-        });
+              if (document.getElementById("mcCreateNext").checked) {
+                const nd = document.getElementById("mcDate").value;
+                const nt = document.getElementById("mcTime").value;
+                const nextDue = addCalendarDays(nd, state.settings.intervalDays || 7);
+                const newTokId = uid();
+                state.tokens.unshift({
+                  id: newTokId,
+                  vehicleNumber: r.vehicleNumber,
+                  providerName: r.providerName,
+                  receivedDate: nd,
+                  receivedTime: nt,
+                  nextDate: nextDue,
+                  nextTime: nt,
+                  status: "pending",
+                  notes: "Follow-up token",
+                  createdAt: new Date().toISOString(),
+                });
+                state.reminders.unshift({
+                  id: uid(),
+                  tokenId: newTokId,
+                  vehicleNumber: r.vehicleNumber,
+                  providerName: r.providerName,
+                  receivedDate: nd,
+                  receivedTime: nt,
+                  reminderDate: nextDue,
+                  reminderTime: nt,
+                  status: "pending",
+                  notified: false,
+                });
+              }
+              saveState();
+              renderAll();
+              closeModal();
+              showToast("Reminder completed!");
+            },
+          },
+        ]
+      );
+    }
 
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "API Error");
-        statusEl.textContent = "Push Notifications کامیابی سے ایکٹیو ہو گئیں!";
-      } catch (err) {
-        statusEl.textContent = "Error: " + (err?.message || err);
+    function openRescheduleModal(id) {
+      const r = state.reminders.find((x) => x.id === id);
+      if (!r) return;
+      openModal(
+        `Edit / Reschedule — ${r.vehicleNumber}`,
+        `
+          <div class="grid-2">
+            <div><label>Reminder Date (PKT)</label><input type="date" id="rsDate" value="${r.reminderDate}" /></div>
+            <div><label>Reminder Time (PKT)</label><input type="time" id="rsTime" value="${r.reminderTime}" /></div>
+          </div>
+        `,
+        [
+          { label: "Cancel", cls: "btn-outline", onClick: closeModal },
+          {
+            label: "Save Changes",
+            cls: "btn-primary",
+            onClick: () => {
+              r.reminderDate = document.getElementById("rsDate").value;
+              r.reminderTime = document.getElementById("rsTime").value;
+              r.status = "pending";
+              r.notified = false;
+              const tok = state.tokens.find((t) => t.id === r.tokenId);
+              if (tok) { tok.nextDate = r.reminderDate; tok.nextTime = r.reminderTime; }
+              saveState();
+              renderAll();
+              closeModal();
+              showToast("Reminder rescheduled!");
+            },
+          },
+        ]
+      );
+    }
+
+    function deleteReminder(id) {
+      openModal("Delete Reminder", "Delete this reminder permanently?", [
+        { label: "Cancel", cls: "btn-outline", onClick: closeModal },
+        {
+          label: "Delete",
+          cls: "btn-danger",
+          onClick: () => {
+            state.reminders = state.reminders.filter((r) => r.id !== id);
+            saveState();
+            renderAll();
+            closeModal();
+            showToast("Reminder deleted");
+          },
+        },
+      ]);
+    }
+
+    function viewTokenDetails(tokenId) {
+      const t = state.tokens.find((x) => x.id === tokenId);
+      if (!t) return showToast("Details not found", true);
+      openModal(
+        `Token Details — ${t.vehicleNumber}`,
+        `
+          <div style="font-size:13px;line-height:1.7;">
+            <div><strong>Provider:</strong> ${t.providerName}</div>
+            <div><strong>Token Number:</strong> ${t.tokenNumber || "—"}</div>
+            <div><strong>Fuel Amount:</strong> ${t.amount ? t.amount + " PKR" : "—"}</div>
+            <div><strong>Received:</strong> ${formatDateDisplay(t.receivedDate)} ${formatTimeDisplay(t.receivedTime)}</div>
+            <div><strong>Expiry:</strong> ${t.expiryDate ? `${formatDateDisplay(t.expiryDate)} ${formatTimeDisplay(t.expiryTime)}` : "—"}</div>
+            <div><strong>Next Reminder:</strong> ${formatDateDisplay(t.nextDate)} ${formatTimeDisplay(t.nextTime)}</div>
+            <div><strong>Notes:</strong> ${t.notes || "—"}</div>
+            ${t.rawMessage ? `<div style="margin-top:10px;padding:10px;border-radius:8px;background:var(--bg-input);border:1px solid var(--border);" dir="auto"><strong>Original Message:</strong><br/>${t.rawMessage}</div>` : ""}
+          </div>
+        `,
+        [{ label: "Close", cls: "btn-primary", onClick: closeModal }]
+      );
+    }
+
+    /* ---------------- RENDER FUNCTIONS ---------------- */
+    function renderAll() {
+      applyThemeAndMeta();
+      renderDashboard();
+      renderDropdowns();
+      renderProviders();
+      renderVehicles();
+      renderReminders();
+      renderHistory();
+      renderNotifications();
+      renderSettingsForm();
+      lucide.createIcons();
+    }
+
+    function renderDashboard() {
+      const today = getNowPktParts().date;
+      const nowMs = Date.now();
+
+      const todayList = state.reminders.filter((r) => r.status === "pending" && r.reminderDate === today);
+      const upcomingList = state.reminders.filter((r) => r.status === "pending" && r.reminderDate > today);
+      const completedList = state.reminders.filter((r) => r.status === "completed");
+      const overdueList = state.reminders.filter((r) => r.status === "pending" && pktToUtcMs(r.reminderDate, r.reminderTime) < nowMs);
+
+      const cards = [
+        { label: "Total Vehicles", val: state.vehicles.length, icon: "car", bg: "rgba(59,130,246,.15)", color: "#60a5fa" },
+        { label: "Total Providers", val: state.providers.length, icon: "users", bg: "rgba(168,85,247,.15)", color: "#c084fc" },
+        { label: "Total Tokens", val: state.tokens.length, icon: "fuel", bg: "rgba(16,185,129,.15)", color: "#34d399" },
+        { label: "Today's Reminders", val: todayList.length, icon: "calendar-clock", bg: "rgba(245,158,11,.15)", color: "#fbbf24" },
+        { label: "Upcoming Reminders", val: upcomingList.length, icon: "calendar-days", bg: "rgba(6,182,212,.15)", color: "#22d3ee" },
+        { label: "Completed", val: completedList.length, icon: "check-circle-2", bg: "rgba(34,197,94,.15)", color: "#4ade80" },
+        { label: "Overdue", val: overdueList.length, icon: "alert-triangle", bg: "rgba(239,68,68,.15)", color: "#f87171" },
+      ];
+
+      document.getElementById("dashboardStats").innerHTML = cards
+        .map(
+          (c) => `
+          <div class="stat-card">
+            <div class="stat-icon" style="background:${c.bg};color:${c.color}"><i data-lucide="${c.icon}" width="19"></i></div>
+            <div class="stat-val">${c.val}</div>
+            <div class="stat-label">${c.label}</div>
+          </div>`
+        )
+        .join("");
+
+      document.getElementById("dashTodayList").innerHTML = todayList.length
+        ? todayList
+            .map(
+              (r) => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+                <div>
+                  <strong>${r.vehicleNumber}</strong>
+                  <div style="font-size:12px;color:var(--text-muted);">Provider: ${r.providerName}</div>
+                </div>
+                <div style="text-align:right;">
+                  <div style="color:var(--accent);font-weight:700;font-size:13px;">${formatTimeDisplay(r.reminderTime)}</div>
+                  <div style="font-size:11px;color:var(--text-muted);">${getRemainingText(r.reminderDate, r.reminderTime)}</div>
+                </div>
+              </div>`
+            )
+            .join("")
+        : `<p style="font-size:13px;color:var(--text-muted);">No fuel tokens due today.</p>`;
+
+      document.getElementById("dashUpcomingList").innerHTML = upcomingList.length
+        ? upcomingList
+            .slice(0, 5)
+            .map(
+              (r) => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+                <div>
+                  <strong>${r.vehicleNumber}</strong>
+                  <div style="font-size:12px;color:var(--text-muted);">Provider: ${r.providerName}</div>
+                </div>
+                <div style="text-align:right;">
+                  <div style="font-size:12.5px;font-weight:700;">${formatDateDisplay(r.reminderDate)}</div>
+                  <div style="font-size:11.5px;color:var(--accent);">${formatTimeDisplay(r.reminderTime)}</div>
+                </div>
+              </div>`
+            )
+            .join("")
+        : `<p style="font-size:13px;color:var(--text-muted);">No upcoming reminders scheduled.</p>`;
+    }
+
+    function renderDropdowns() {
+      const provOpts = `<option value="">-- Select Provider --</option>` +
+        state.providers.map((p) => `<option value="${p.id}">${p.name}</option>`).join("");
+      document.getElementById("tfProviderSelect").innerHTML = provOpts;
+      document.getElementById("vfProvider").innerHTML = provOpts;
+
+      document.getElementById("vehicleDatalist").innerHTML = state.vehicles
+        .map((v) => `<option value="${v.vehicleNumber}">`)
+        .join("");
+
+      const hp = document.getElementById("histProvider");
+      const curHp = hp.value;
+      hp.innerHTML = `<option value="">All Providers</option>` +
+        Array.from(new Set(state.tokens.map((t) => t.providerName))).map((n) => `<option value="${n}">${n}</option>`).join("");
+      hp.value = curHp;
+
+      const hv = document.getElementById("histVehicle");
+      const curHv = hv.value;
+      hv.innerHTML = `<option value="">All Vehicles</option>` +
+        Array.from(new Set(state.tokens.map((t) => t.vehicleNumber))).map((n) => `<option value="${n}">${n}</option>`).join("");
+      hv.value = curHv;
+    }
+
+    function onProviderSelectChange() {
+      const id = document.getElementById("tfProviderSelect").value;
+      const p = state.providers.find((x) => x.id === id);
+      if (p) {
+        document.getElementById("tfProviderName").value = p.name;
+        document.getElementById("tfProviderPhone").value = p.phone || "";
       }
     }
 
-    renderList();
+    function renderProviders() {
+      const el = document.getElementById("providersGrid");
+      if (!state.providers.length) {
+        el.innerHTML = `<div class="card" style="grid-column:1/-1;color:var(--text-muted);font-size:13px;">No providers added yet.</div>`;
+        return;
+      }
+      el.innerHTML = state.providers
+        .map((p) => {
+          const vehCount = state.vehicles.filter((v) => v.providerId === p.id).length;
+          const tokCount = state.tokens.filter((t) => t.providerName.toLowerCase() === p.name.toLowerCase()).length;
+          return `
+            <div class="card" style="margin:0;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div>
+                  <h3 style="font-size:15px;">${p.name}</h3>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">${p.phone || "No phone"}</div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn btn-outline btn-sm" onclick="editProvider('${p.id}')">Edit</button>
+                  <button class="btn btn-danger btn-sm" onclick="deleteProvider('${p.id}')">Del</button>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:space-between;margin-top:14px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;">
+                <span>Vehicles: <strong>${vehCount}</strong></span>
+                <span>Tokens: <strong style="color:var(--accent)">${tokCount}</strong></span>
+              </div>
+            </div>`;
+        })
+        .join("");
+    }
+
+    function renderVehicles() {
+      const q = (document.getElementById("vehicleSearch").value || "").toLowerCase();
+      const list = state.vehicles.filter(
+        (v) => v.vehicleNumber.toLowerCase().includes(q) || (v.vehicleName || "").toLowerCase().includes(q)
+      );
+      const tbody = document.getElementById("vehiclesTableBody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);">No vehicles found.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list
+        .map((v) => {
+          const prov = state.providers.find((p) => p.id === v.providerId);
+          const lastTok = state.tokens.find((t) => t.vehicleNumber === v.vehicleNumber);
+          const activeRem = state.reminders.find((r) => r.vehicleNumber === v.vehicleNumber && r.status === "pending");
+          return `
+            <tr>
+              <td><strong>${v.vehicleNumber}</strong></td>
+              <td>${v.vehicleName || "—"}</td>
+              <td>${prov ? prov.name : "Unassigned"}</td>
+              <td>${lastTok ? formatDateDisplay(lastTok.receivedDate) : "—"}</td>
+              <td style="color:var(--accent);font-weight:700;">${activeRem ? `${formatDateDisplay(activeRem.reminderDate)} ${formatTimeDisplay(activeRem.reminderTime)}` : "—"}</td>
+              <td><span class="badge ${activeRem ? "badge-pending" : "badge-completed"}">${activeRem ? "Scheduled" : "Idle"}</span></td>
+              <td>
+                <button class="btn btn-outline btn-sm" onclick="editVehicle('${v.id}')">Edit</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteVehicle('${v.id}')">Del</button>
+              </td>
+            </tr>`;
+        })
+        .join("");
+    }
+
+    function renderReminders() {
+      const today = getNowPktParts().date;
+      const tomorrow = addCalendarDays(today, 1);
+      const nowMs = Date.now();
+
+      const filtered = state.reminders.filter((r) => {
+        if (activeReminderTab === "today") return r.status === "pending" && r.reminderDate === today;
+        if (activeReminderTab === "tomorrow") return r.status === "pending" && r.reminderDate === tomorrow;
+        if (activeReminderTab === "upcoming") return r.status === "pending" && r.reminderDate > today;
+        if (activeReminderTab === "completed") return r.status === "completed";
+        if (activeReminderTab === "overdue") return r.status === "pending" && pktToUtcMs(r.reminderDate, r.reminderTime) < nowMs;
+        return true;
+      });
+
+      const el = document.getElementById("remindersList");
+      if (!filtered.length) {
+        el.innerHTML = `<div class="card" style="text-align:center;color:var(--text-muted);font-size:13px;">No reminders in this category.</div>`;
+        return;
+      }
+
+      el.innerHTML = filtered
+        .map((r) => {
+          const isOverdue = r.status === "pending" && pktToUtcMs(r.reminderDate, r.reminderTime) < nowMs;
+          const badgeCls = r.status === "completed" ? "badge-completed" : isOverdue ? "badge-overdue" : "badge-today";
+          return `
+            <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <strong style="font-size:16px;">${r.vehicleNumber}</strong>
+                  <span class="badge ${badgeCls}">${isOverdue ? "Overdue" : r.status}</span>
+                </div>
+                <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">
+                  Provider: <strong>${r.providerName}</strong> • Due: <strong style="color:var(--accent)">${formatDateDisplay(r.reminderDate)} at ${formatTimeDisplay(r.reminderTime)} PKT</strong>
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">
+                  ${r.status === "pending" ? getRemainingText(r.reminderDate, r.reminderTime) : "Completed"}
+                </div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                ${r.status === "pending" ? `<button class="btn btn-primary btn-sm" onclick="openCompleteModal('${r.id}')">Mark Completed</button>` : ""}
+                <button class="btn btn-outline btn-sm" onclick="openRescheduleModal('${r.id}')">Reschedule</button>
+                <button class="btn btn-outline btn-sm" onclick="viewTokenDetails('${r.tokenId}')">Details</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteReminder('${r.id}')">Delete</button>
+              </div>
+            </div>`;
+        })
+        .join("");
+    }
+
+    function renderHistory() {
+      const q = (document.getElementById("histSearch").value || "").toLowerCase();
+      const pf = document.getElementById("histProvider").value;
+      const vf = document.getElementById("histVehicle").value;
+      const df = document.getElementById("histDate").value;
+      const mf = document.getElementById("histMonth").value;
+
+      const list = state.tokens.filter((t) => {
+        const matchQ = !q || t.vehicleNumber.toLowerCase().includes(q) || t.providerName.toLowerCase().includes(q) || (t.tokenNumber || "").includes(q) || (t.notes || "").toLowerCase().includes(q);
+        const matchP = !pf || t.providerName === pf;
+        const matchV = !vf || t.vehicleNumber === vf;
+        const matchD = !df || t.receivedDate === df;
+        const matchM = !mf || t.receivedDate.startsWith(mf);
+        return matchQ && matchP && matchV && matchD && matchM;
+      });
+
+      const tbody = document.getElementById("historyTableBody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);">No token history found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list
+        .map(
+          (t) => `
+          <tr>
+            <td><strong>${t.vehicleNumber}</strong></td>
+            <td>${t.providerName}</td>
+            <td>${t.tokenNumber || "—"} ${t.amount ? `(${t.amount} PKR)` : ""}</td>
+            <td>${formatDateDisplay(t.receivedDate)} ${formatTimeDisplay(t.receivedTime)}</td>
+            <td>${t.expiryDate ? `${formatDateDisplay(t.expiryDate)} ${formatTimeDisplay(t.expiryTime)}` : "—"}</td>
+            <td style="color:var(--accent);font-weight:700;">${formatDateDisplay(t.nextDate)} ${formatTimeDisplay(t.nextTime)}</td>
+            <td><span class="badge ${t.status === "completed" ? "badge-completed" : "badge-pending"}">${t.status}</span></td>
+            <td>
+              <button class="btn btn-outline btn-sm" onclick="viewTokenDetails('${t.id}')">View</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteTokenHistory('${t.id}')">Del</button>
+            </td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    function deleteTokenHistory(id) {
+      openModal("Delete Record", "Delete this token record from history?", [
+        { label: "Cancel", cls: "btn-outline", onClick: closeModal },
+        {
+          label: "Delete",
+          cls: "btn-danger",
+          onClick: () => {
+            state.tokens = state.tokens.filter((t) => t.id !== id);
+            state.reminders = state.reminders.filter((r) => r.tokenId !== id);
+            saveState();
+            renderAll();
+            closeModal();
+            showToast("Record deleted");
+          },
+        },
+      ]);
+    }
+
+    function resetHistoryFilters() {
+      ["histSearch", "histProvider", "histVehicle", "histDate", "histMonth"].forEach((id) => (document.getElementById(id).value = ""));
+      renderHistory();
+    }
+
+    function exportHistoryCSV() {
+      if (!state.tokens.length) return showToast("No records to export", true);
+      const headers = ["Vehicle", "Provider", "Token Number", "Amount PKR", "Received Date", "Received Time", "Expiry Date", "Expiry Time", "Next Reminder Date", "Next Reminder Time", "Status", "Notes"];
+      const rows = state.tokens.map((t) => [
+        t.vehicleNumber, t.providerName, t.tokenNumber || "", t.amount || "",
+        t.receivedDate, formatTimeDisplay(t.receivedTime),
+        t.expiryDate || "", t.expiryTime ? formatTimeDisplay(t.expiryTime) : "",
+        t.nextDate, formatTimeDisplay(t.nextTime), t.status, `"${(t.notes || "").replace(/"/g, '""')}"`,
+      ]);
+      const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+      downloadFile(csv, `fuel-token-history-${getNowPktParts().date}.csv`, "text/csv");
+      showToast("CSV exported!");
+    }
+
+    function renderNotifications() {
+      const perm = "Notification" in window ? Notification.permission : "unsupported";
+      document.getElementById("notifPermBadge").textContent = perm.toUpperCase();
+      const list = document.getElementById("notifHistoryList");
+      if (!state.notifications.length) {
+        list.innerHTML = `<p style="font-size:13px;color:var(--text-muted);">No notifications triggered yet.</p>`;
+        return;
+      }
+      list.innerHTML = state.notifications
+        .map(
+          (n) => `
+          <div style="padding:10px 0;border-bottom:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;font-size:13px;">
+              <strong>${n.title}</strong>
+              <span style="color:var(--text-muted);font-size:11.5px;">${n.time}</span>
+            </div>
+            <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;white-space:pre-line;">${n.body}</div>
+          </div>`
+        )
+        .join("");
+    }
+
+    /* ---------------- SETTINGS, BACKUP & THEME ---------------- */
+    function renderSettingsForm() {
+      document.getElementById("setAppName").value = state.settings.appName;
+      document.getElementById("setTheme").value = state.settings.theme;
+      document.getElementById("setTimeFormat").value = state.settings.timeFormat;
+      document.getElementById("setInterval").value = state.settings.intervalDays;
+      document.getElementById("setSound").value = String(state.settings.soundEnabled);
+    }
+
+    function saveSettings() {
+      state.settings.appName = document.getElementById("setAppName").value.trim() || "SMART FUEL";
+      state.settings.theme = document.getElementById("setTheme").value;
+      state.settings.timeFormat = document.getElementById("setTimeFormat").value;
+      state.settings.intervalDays = Math.max(1, Number(document.getElementById("setInterval").value) || 7);
+      state.settings.soundEnabled = document.getElementById("setSound").value === "true";
+      saveState();
+      renderAll();
+      updateSchedulePreview();
+      showToast("Settings saved!");
+    }
+
+    function applyThemeAndMeta() {
+      document.documentElement.setAttribute("data-theme", state.settings.theme);
+      document.getElementById("sidebarAppName").textContent = state.settings.appName;
+    }
+
+    function toggleTheme() {
+      state.settings.theme = state.settings.theme === "dark" ? "light" : "dark";
+      saveState();
+      applyThemeAndMeta();
+      renderSettingsForm();
+    }
+
+    function exportBackupJSON() {
+      downloadFile(JSON.stringify(state, null, 2), `fuel-token-backup-${getNowPktParts().date}.json`, "application/json");
+      showToast("JSON backup exported!");
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!imported.tokens || !imported.reminders) throw new Error("Invalid backup file");
+          state = { ...structuredClone(DEFAULT_STATE), ...imported };
+          saveState();
+          renderAll();
+          showToast("Backup restored successfully!");
+        } catch {
+          showToast("Invalid JSON backup file!", true);
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    function clearAllData() {
+      openModal("Clear All Data", "This will permanently delete all vehicles, providers, tokens, and reminders. Continue?", [
+        { label: "Cancel", cls: "btn-outline", onClick: closeModal },
+        {
+          label: "Yes, Delete Everything",
+          cls: "btn-danger",
+          onClick: () => {
+            state = structuredClone(DEFAULT_STATE);
+            saveState();
+            renderAll();
+            closeModal();
+            showToast("All data cleared!");
+          },
+        },
+      ]);
+    }
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    /* ---------------- NAVIGATION, MODAL & TOAST ---------------- */
+    function navigateTo(sectionId) {
+      document.querySelectorAll(".section").forEach((s) => s.classList.remove("active"));
+      const target = document.getElementById("sec-" + sectionId);
+      if (target) target.classList.add("active");
+
+      document.querySelectorAll("[data-section]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.section === sectionId);
+      });
+    }
+
+    document.querySelectorAll("[data-section]").forEach((btn) => {
+      btn.addEventListener("click", () => navigateTo(btn.dataset.section));
+    });
+
+    document.querySelectorAll("#reminderTabs .tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#reminderTabs .tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeReminderTab = btn.dataset.tab;
+        renderReminders();
+      });
+    });
+
+    function openModal(title, bodyHtml, actions) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalBody").innerHTML = bodyHtml;
+      const actEl = document.getElementById("modalActions");
+      actEl.innerHTML = "";
+      actions.forEach((a) => {
+        const b = document.createElement("button");
+        b.className = `btn ${a.cls}`;
+        b.textContent = a.label;
+        b.onclick = a.onClick;
+        actEl.appendChild(b);
+      });
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+
+    function showToast(msg, isError = false) {
+      const wrap = document.getElementById("toastWrap");
+      const t = document.createElement("div");
+      t.className = `toast ${isError ? "error" : ""}`;
+      t.textContent = msg;
+      wrap.appendChild(t);
+      setTimeout(() => t.remove(), 3500);
+    }
+
+    function setDefaultFormDateTime() {
+      const now = getNowPktParts();
+      document.getElementById("tfReceivedDate").value = now.date;
+      document.getElementById("tfReceivedTime").value = now.time;
+      updateSchedulePreview();
+    }
+
+    /* ---------------- INIT ---------------- */
+    setDefaultFormDateTime();
+    updateLiveClock();
+    renderAll();
+    setInterval(updateLiveClock, 1000);
+    setInterval(checkDueReminders, 15000);
   </script>
 </body>
 </html>
