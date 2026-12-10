@@ -1,75 +1,213 @@
 <!DOCTYPE html>
-<html lang="en"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fuel Token Manager</title>
-<style>
-*{box-sizing:border-box;margin:0}
-body{background:#081426;color:#eaf2ff;font:15px/1.5 system-ui,sans-serif;padding:20px 14px}
-main{max-width:980px;margin:auto}h2{font-size:17px;margin:24px 0 10px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
-.stats div,form,article{background:#11233f;border:1px solid #23406a;border-radius:16px;padding:16px}
-.stats b{display:block;font-size:30px;color:#2fd187}
-form{display:grid;gap:12px;margin-top:14px}
-input:not([type=checkbox]),textarea{width:100%;padding:12px;margin-top:4px;border-radius:10px;border:1px solid #2b4a78;background:#081426;color:inherit;font:inherit;color-scheme:dark}
-button,.btn{display:inline-block;background:#2fd187;color:#06231a;border:0;border-radius:10px;padding:11px 14px;margin:3px 0;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
-button.s{background:#1b355c;color:#eaf2ff}
-.cards{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
-article strong{display:inline-block;background:#ffd447;color:#111;border-radius:6px;padding:2px 12px;font-size:19px}
-article p{margin:8px 0;color:#a9bddb;overflow-wrap:anywhere}
-article.due{border-color:#ffbd4a;box-shadow:0 0 0 2px #ffbd4a}
-</style></head><body><main>
-<h1>⛽ Fuel Token Manager</h1><span id="clock"></span>
-<div class="stats"><div>Active<b id="a">0</b></div><div>Due now<b id="d">0</b></div><div>Collected<b id="c">0</b></div></div>
-<form id="f">
-<label>Vehicle number<input name="car" placeholder="LEA-1234" required></label>
-<label>Details (provider name, phone, notes)<textarea name="details" rows="2"></textarea></label>
-<label>Fuel taken on (Pakistan time)<input name="received" type="datetime-local" required></label>
-<label><input name="test" type="checkbox"> Test: reminder after 5 minutes</label>
-<button>Save token</button>
-</form>
-<h2>Active reminders</h2><div id="list" class="cards"></div>
-<h2>History</h2><div id="history" class="cards"></div>
-<h2>Backup</h2><button class="s" id="backup">Download backup</button>
-<label> Restore backup <input type="file" id="restore" accept=".json"></label>
-</main>
-<script>
-const $ = s => document.querySelector(s), KEY = 'fuelSimple', WEEK = 7*864e5, form = $('#f');
-let tokens = [];
-try { tokens = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { alert('Saved data could not be read'); }
-const save = () => { localStorage.setItem(KEY, JSON.stringify(tokens)); draw(); };
-const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const fmt = ms => new Date(ms).toLocaleString('en-GB', { timeZone:'Asia/Karachi', weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit', hour12:true });
-const nowInput = () => new Date(Date.now() + 5*36e5).toISOString().slice(0,16);
-const stamp = ms => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, '');
-const calendar = t => 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action:'TEMPLATE', text:'Fuel token: ' + t.car, details:t.details, dates:`${stamp(t.due)}/${stamp(t.due + 18e5)}` });
-const add = (car, details, received, test) => tokens.push({ id:String(Date.now()), car, details, received, due: test ? Date.now() + 3e5 : received + WEEK, done:false });
-function card(t) {
-  const late = !t.done && t.due <= Date.now();
-  return `<article class="${late ? 'due' : ''}"><strong>${esc(t.car)}</strong><p>${esc(t.details)}</p><p>Taken: ${fmt(t.received)}<br>Reminder: ${fmt(t.due)}</p>${late ? '<p>Collect your new token now</p>' : ''}
-  ${t.done ? '' : `<a class="btn" target="_blank" rel="noopener" href="${calendar(t)}">📅 Add alert to calendar</a> <button data-a="renew" data-id="${esc(t.id)}">New token received</button> `}<button class="s" data-a="delete" data-id="${esc(t.id)}">Delete</button></article>`;
-}
-function draw() {
-  const active = tokens.filter(t => !t.done).sort((a,b) => a.due - b.due), done = tokens.filter(t => t.done).reverse();
-  $('#a').textContent = active.length; $('#c').textContent = done.length;
-  $('#d').textContent = active.filter(t => t.due <= Date.now()).length;
-  $('#list').innerHTML = active.map(card).join('') || 'No reminders yet.';
-  $('#history').innerHTML = done.map(card).join('') || 'Nothing yet.';
-}
-form.onsubmit = e => { e.preventDefault(); const v = Object.fromEntries(new FormData(form));
-  add(v.car.trim().toUpperCase(), v.details.trim(), Date.parse(v.received + ':00+05:00'), !!v.test);
-  save(); form.reset(); form.received.value = nowInput();
-  alert('Saved. Now tap "Add alert to calendar" on the card.'); };
-document.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return;
-  const t = tokens.find(x => x.id === b.dataset.id);
-  if (b.dataset.a === 'delete') { if (!confirm('Delete this record?')) return; tokens = tokens.filter(x => x !== t); }
-  else { t.done = true; add(t.car, t.details, Date.now()); }
-  save(); };
-$('#backup').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(tokens)])); a.download = 'fuel-backup.json'; a.click(); };
-$('#restore').onchange = async e => { try { const d = JSON.parse(await e.target.files[0].text());
-  if (!d.every(t => t.car && Number.isFinite(t.due) && Number.isFinite(t.received))) throw 0;
-  if (confirm('Replace current records with this backup?')) { tokens = d; save(); } } catch (x) { alert('Not a valid backup file'); } };
-form.received.value = nowInput();
-setInterval(() => $('#clock').textContent = fmt(Date.now()), 1000);
-setInterval(draw, 30000);
-draw();
-</script></body></html>
+<html lang="ur">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Fuel Token Manager</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0B132B" />
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0B132B; color: #F8FAFC; padding: 16px; }
+    .container { max-width: 720px; margin: 0 auto; }
+    .card { background: #131F3D; border: 1px solid #1E293B; border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+    h1 { margin: 0 0 6px; font-size: 22px; color: #10B981; }
+    label { display: block; font-size: 13px; color: #94A3B8; margin: 10px 0 4px; }
+    input, textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #334155; background: #0B132B; color: #fff; font-size: 14px; }
+    button { background: #10B981; color: #fff; border: none; padding: 12px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; width: 100%; margin-top: 12px; }
+    button.secondary { background: #1E293B; border: 1px solid #10B981; color: #10B981; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .item { background: #0B132B; border: 1px solid #1E293B; border-radius: 12px; padding: 12px; margin-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .badge { font-size: 12px; color: #10B981; font-weight: 700; }
+    .status { font-size: 13px; color: #FBBF24; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Smart Fuel Token Manager</h1>
+      <div id="pktClock" style="font-family: monospace; font-size: 15px; color: #CBD5E1;">Loading PKT...</div>
+      <button class="secondary" onclick="enableNotifications()">Enable Push Notifications</button>
+      <div id="pushStatus" class="status"></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0; font-size:17px;">Add New Fuel Token (+7 Days Auto)</h2>
+      <form id="tokenForm">
+        <div class="row">
+          <div>
+            <label>Vehicle Number *</label>
+            <input id="vehicle" required placeholder="LEA-1234" />
+          </div>
+          <div>
+            <label>Token Provider *</label>
+            <input id="provider" required placeholder="Ahmed" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Received Date (PKT) *</label>
+            <input id="date" type="date" required />
+          </div>
+          <div>
+            <label>Received Time (PKT) *</label>
+            <input id="time" type="time" required />
+          </div>
+        </div>
+        <label>Notes (Optional)</label>
+        <input id="notes" placeholder="Pump or quota details" />
+        <button type="submit">SAVE TOKEN & SCHEDULE (+7 DAYS)</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0; font-size:17px;">Saved Reminders (<span id="count">0</span>)</h2>
+      <div id="list"></div>
+    </div>
+  </div>
+
+  <script>
+    // یہاں اپنی اصل VAPID Public Key پیسٹ کریں (خالی نہ چھوڑیں)
+    const VAPID_PUBLIC_KEY = "YOUR_VAPID_PUBLIC_KEY_HERE";
+
+    // Safe Base64 to Uint8Array (Never crashes on undefined.length)
+    function urlBase64ToUint8Array(base64String) {
+      if (!base64String || typeof base64String !== "string") {
+        throw new Error("VAPID_PUBLIC_KEY خالی یا غلط ہے۔");
+      }
+      const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const rawData = window.atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+      }
+      return outputArray;
+    }
+
+    // Live PKT Clock
+    function updateClock() {
+      const now = new Date();
+      const str = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Karachi",
+        dateStyle: "medium",
+        timeStyle: "medium",
+        hour12: true,
+      }).format(now);
+      document.getElementById("pktClock").textContent = str + " (PKT)";
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // Safe LocalStorage loader (Never crashes on undefined.length)
+    function getTokens() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem("fuel_tokens") || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function add7Days(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      dt.setUTCDate(dt.getUTCDate() + 7);
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function renderList() {
+      const tokens = getTokens();
+      document.getElementById("count").textContent = tokens.length;
+      const listEl = document.getElementById("list");
+
+      if (!tokens.length) {
+        listEl.innerHTML = "<p style='color:#94A3B8;font-size:13px;'>ابھی کوئی ٹوکن محفوظ نہیں ہے۔</p>";
+        return;
+      }
+
+      listEl.innerHTML = tokens.map((t, i) => `
+        <div class="item">
+          <div>
+            <strong>${t.vehicle}</strong> — ${t.provider}<br/>
+            <span style="font-size:12px;color:#94A3B8;">Received: ${t.date} ${t.time}</span><br/>
+            <span class="badge">Next Due (+7d): ${t.nextDate} ${t.time} PKT</span>
+          </div>
+          <button style="width:auto;margin:0;padding:8px 12px;background:#EF4444;" onclick="deleteToken(${i})">Delete</button>
+        </div>
+      `).join("");
+    }
+
+    window.deleteToken = function(index) {
+      const tokens = getTokens();
+      tokens.splice(index, 1);
+      localStorage.setItem("fuel_tokens", JSON.stringify(tokens));
+      renderList();
+    };
+
+    document.getElementById("tokenForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const vehicle = document.getElementById("vehicle").value.trim().toUpperCase();
+      const provider = document.getElementById("provider").value.trim();
+      const date = document.getElementById("date").value;
+      const time = document.getElementById("time").value;
+      const notes = document.getElementById("notes").value.trim();
+
+      const nextDate = add7Days(date);
+      const tokens = getTokens();
+      tokens.unshift({ vehicle, provider, date, time, nextDate, notes });
+      localStorage.setItem("fuel_tokens", JSON.stringify(tokens));
+      e.target.reset();
+      renderList();
+      alert("محفوظ ہو گیا! اگلا ریمائنڈر: " + nextDate + " بوقت " + time + " PKT");
+    });
+
+    async function enableNotifications() {
+      const statusEl = document.getElementById("pushStatus");
+      try {
+        if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+          statusEl.textContent = "یہ براؤزر Web Push سپورٹ نہیں کرتا۔";
+          return;
+        }
+        if (!VAPID_PUBLIC_KEY || VAPID_PUBLIC_KEY === "YOUR_VAPID_PUBLIC_KEY_HERE") {
+          statusEl.textContent = "پہلے index.html میں اپنی VAPID_PUBLIC_KEY پیسٹ کریں۔";
+          return;
+        }
+
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") {
+          statusEl.textContent = "نوٹیفکیشن کی اجازت نہیں ملی۔";
+          return;
+        }
+
+        const reg = await navigator.serviceWorker.register("/sw.js");
+        await navigator.serviceWorker.ready;
+
+        const sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+        });
+
+        // Test call to /api/send
+        const res = await fetch("/api/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            subscription: sub.toJSON(),
+            title: "FUEL TOKEN REMINDER",
+            message: "نوٹیفکیشن سسٹم کامیابی سے ایکٹیو ہو گیا ہے!",
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "API Error");
+        statusEl.textContent = "Push Notifications کامیابی سے ایکٹیو ہو گئیں!";
+      } catch (err) {
+        statusEl.textContent = "Error: " + (err?.message || err);
+      }
+    }
+
+    renderList();
+  </script>
+</body>
+</html>
