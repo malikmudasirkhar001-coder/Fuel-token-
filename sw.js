@@ -1,5 +1,36 @@
-self.addEventListener('push', e => {
-  const d = e.data.json();
-  e.waitUntil(self.registration.showNotification(d.title, { body: d.body, tag: d.tag, requireInteraction: true, vibrate: [400,150,400,150,600] }));
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
+self.addEventListener("push", (event) => {
+  let data = { title: "FUEL TOKEN REMINDER", body: "آج آپ نے فیول ٹوکن حاصل کرنا ہے۔" };
+  if (event.data) {
+    try {
+      data = event.data.json();
+    } catch {
+      data.body = event.data.text();
+    }
+  }
+
+  const options = {
+    body: data.body,
+    icon: data.icon || "/icon-192.png",
+    vibrate: [300, 100, 300, 100, 300],
+    silent: false, // فون کی نوٹیفکیشن آواز/بیپ لازمی بجائے
+    requireInteraction: true, // اسکرین پر اوپر رکا رہے
+    data: data.data || { url: "/" },
+  };
+
+  event.waitUntil(self.registration.showNotification(data.title, options));
 });
-self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(clients.openWindow('/')); });
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ("focus" in client) return client.focus();
+      }
+      return clients.openWindow(event.notification.data?.url || "/");
+    })
+  );
+});
