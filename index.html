@@ -280,7 +280,7 @@
 
         <div class="topbar-actions">
           <button class="btn btn-outline btn-sm" onclick="navigateTo('notifications')" title="Push & Firebase">
-            <i data-lucide="bell" width="15"></i> Push
+            <i data-lucide="bell" width="15"></i> Push Test
           </button>
           <button class="btn btn-outline btn-sm" onclick="toggleTheme()" title="Toggle Theme">
             <i data-lucide="sun-moon" width="16"></i>
@@ -559,7 +559,7 @@
             </h3>
             <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px;">
               1) Pehle <strong>1. Enable Background Push (Allow)</strong> par click karein taake aapka phone register ho jaye.<br/>
-              2) Ab jo bhi token add ya reschedule karein ge, wo khud-ba-khud <strong>Firebase Cloud</strong> mein save hoga aur band browser mein bhi notification aayegi!
+              2) Phir <strong>2. Test Closed-Browser Alert (~10s)</strong> daba kar foran Chrome band ya Home screen par aa jayein — taqreeban 10 second baad upar notification aa jayega!
             </p>
 
             <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
@@ -574,7 +574,7 @@
                 <i data-lucide="bell-ring" width="16"></i> 1. Enable Background Push (Allow)
               </button>
               <button class="btn btn-outline" onclick="testClosedBrowserPush()">
-                <i data-lucide="send" width="16"></i> 2. Test Closed-Browser Alert (7s)
+                <i data-lucide="send" width="16"></i> 2. Test Closed-Browser Alert (~10s)
               </button>
               <button class="btn btn-outline" onclick="testFirebaseCronCheck()">
                 <i data-lucide="cloud" width="16"></i> 3. Run Firebase Check Now
@@ -872,8 +872,8 @@
         if (r.status === "pending" && !r.notified && pktToUtcMs(r.reminderDate, r.reminderTime) <= nowMs) {
           r.notified = true;
           changed = true;
-          const title = "FUEL TOKEN REMINDER";
-          const body = `Vehicle: ${r.vehicleNumber} | Provider: ${r.providerName}\nToday you need to collect the fuel token for vehicle ${r.vehicleNumber} from ${r.providerName}.`;
+          const title = "⛽ FUEL TOKEN REMINDER";
+          const body = `Vehicle: ${r.vehicleNumber} | Provider: ${r.providerName}\nآپ کا ٹائم ہو گیا ہے، فیول (پیٹرول) لے لیں!`;
           triggerBrowserNotification(title, body);
         }
       });
@@ -932,7 +932,7 @@
         localStorage.setItem("fuel_push_sub", JSON.stringify(savedPushSub.toJSON()));
         await syncAllPendingToFirebase();
         playBeep();
-        log.innerHTML = `<span style="color:var(--accent)">Success! Background Push active aur purane pending reminders Firebase Cloud par sync ho gaye hain.</span>`;
+        log.innerHTML = `<span style="color:var(--accent)">Success! Background Push active aur tamam pending reminders Firebase Cloud par sync ho gaye hain.</span>`;
         showToast("Background Push + Firebase Cloud Active!");
         renderNotifications();
       } catch (err) {
@@ -950,8 +950,10 @@
         }
 
         playBeep();
-        log.innerHTML = `<span style="color:var(--warning)">7 second timer shuru! Abhi browser band karein ya phone lock kar dein...</span>`;
-        showToast("7 second mein alert aayega! Abhi browser band kar dein...");
+        if (log) {
+          log.innerHTML = `<span style="color:var(--warning)">ٹائمر شروع ہو گیا ہے! ابھی براؤزر بند کریں یا ہوم اسکرین پر جائیں — تقریباً 10 سیکنڈ میں اوپر نوٹیفکیشن آ جائے گا...</span>`;
+        }
+        showToast("ابھی براؤزر بند کر دیں! ~10 سیکنڈ میں نوٹیفکیشن آ جائے گا...");
 
         const res = await fetch("/api/send", {
           method: "POST",
@@ -959,17 +961,21 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             subscription: sub,
-            delaySeconds: 7,
-            title: "FUEL TOKEN REMINDER (TEST)",
-            message: "Vehicle LEA-1234 کا آج فیول ٹوکن حاصل کرنا ہے۔\nProvider: Ahmed (Closed-Browser Test OK!)",
+            delaySeconds: 8.5,
+            title: "⛽ FUEL TOKEN REMINDER",
+            message: "آپ کا ٹائم ہو گیا ہے، فیول (پیٹرول) لے لیں!",
           }),
         });
 
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "API Error");
-        log.innerHTML = `<span style="color:var(--accent)">Vercel Server ne Push Notification bhej di!</span>`;
+        if (log) {
+          log.innerHTML = `<span style="color:var(--accent)">نوٹیفکیشن کامیابی سے بھیج دی گئی ہے!</span>`;
+        }
       } catch (err) {
-        log.innerHTML = `<span style="color:var(--danger)">Test Failed: ${err?.message || err}</span>`;
+        if (log) {
+          log.innerHTML = `<span style="color:var(--danger)">Test Failed: ${err?.message || err}</span>`;
+        }
         showToast("Test Failed: " + (err?.message || err), true);
       }
     }
@@ -1007,8 +1013,8 @@
 
     function sendTestNotification() {
       triggerBrowserNotification(
-        "FUEL TOKEN REMINDER (TEST)",
-        "Vehicle: LEA-1234 | Provider: Ahmed — Today you need to collect your fuel token!"
+        "⛽ FUEL TOKEN REMINDER (TEST)",
+        "آپ کا ٹائم ہو گیا ہے، فیول (پیٹرول) لے لیں! — Vehicle: LEA-1234"
       );
     }
 
