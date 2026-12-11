@@ -16,8 +16,7 @@ module.exports = async (req, res) => {
       process.env.VAPID_PRIVATE_KEY ||
       "8nvjyWadppFaQAaLUp32RyUBrPwqCXU525TtWD5jl-w";
     const subject =
-      process.env.VAPID_SUBJECT ||
-      "mailto:malikayesha4191@gmail.com";
+      process.env.VAPID_SUBJECT || "mailto:malikayesha4191@gmail.com";
 
     webpush.setVapidDetails(subject, publicKey, privateKey);
 
@@ -28,15 +27,15 @@ module.exports = async (req, res) => {
       return res.status(400).json({ error: "Valid push subscription required." });
     }
 
-    // Closed-browser testing delay (max 8 seconds)
-    const safeDelay = Math.min(Math.max(Number(delaySeconds) || 0, 0), 8);
+    // Vercel Hobby 10s limit سے بچنے کے لیے 8.5 سیکنڈ ڈیلے (موبائل پر ~10 سیکنڈ میں پہنچے گا)
+    const safeDelay = Math.min(Math.max(Number(delaySeconds) || 0, 0), 8.5);
     if (safeDelay > 0) {
       await new Promise((resolve) => setTimeout(resolve, safeDelay * 1000));
     }
 
     const payload = JSON.stringify({
       title: title || "FUEL TOKEN REMINDER",
-      body: message || "آج آپ نے فیول ٹوکن حاصل کرنا ہے۔",
+      body: message || "آپ کا ٹائم ہو گیا ہے، فیول (پیٹرول) لے لیں!",
       icon: "/icon-192.png",
       data: { url: "/" },
     });
