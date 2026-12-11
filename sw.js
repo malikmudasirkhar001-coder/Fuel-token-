@@ -2,7 +2,11 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener("push", (event) => {
-  let data = { title: "FUEL TOKEN REMINDER", body: "آج آپ نے فیول ٹوکن حاصل کرنا ہے۔" };
+  let data = {
+    title: "FUEL TOKEN REMINDER",
+    body: "آپ کا ٹائم ہو گیا ہے، فیول (پیٹرول) لے لیں!",
+  };
+
   if (event.data) {
     try {
       data = event.data.json();
@@ -15,8 +19,10 @@ self.addEventListener("push", (event) => {
     body: data.body,
     icon: data.icon || "/icon-192.png",
     vibrate: [300, 100, 300, 100, 300],
-    silent: false, // فون کی نوٹیفکیشن آواز/بیپ لازمی بجائے
-    requireInteraction: true, // اسکرین پر اوپر رکا رہے
+    silent: false,
+    requireInteraction: true,
+    tag: "fuel-token-alert-" + Date.now(),
+    renotify: true,
     data: data.data || { url: "/" },
   };
 
